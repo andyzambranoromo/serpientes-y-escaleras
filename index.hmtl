@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escaleras y Serpientes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        :root {
+            --color-board-light: #f7e6d9;
+            --color-board-dark: #e8d0c2;
+            --color-ladder: #4CAF50;
+            --color-snake: #e57373;
+            --color-player1: #e91e63;
+            --color-player2: #2196F3;
+            --color-player3: #FFC107;
+            --color-player4: #00BCD4;
+            --color-bg: #f5f5f5;
+            --color-button: #4a4a4a;
+            --color-button-hover: #616161;
+            --color-text: #333;
+            --player-size-normal: 45px;
+            --player-icon-normal: 2.2rem;
+            --player-size-small: 35px;
+            --player-icon-small: 1.5rem;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+            max-width: 95%;
+            position: relative;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--color-button);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(45px, 1fr));
+            grid-template-rows: repeat(10, minmax(45px, 1fr));
+            gap: 2px;
+            width: 100%;
+            max-width: 900px;
+            aspect-ratio: 1 / 1;
+            border: 4px solid #333;
+            border-radius: 10px;
+            position: relative;
+            background-color: #333;
+            box-sizing: border-box;
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-sizing: border-box;
+            color: var(--color-text);
+            position: relative;
+            z-index: 1;
+            border-radius: 5px;
+            padding: 2px;
+            user-select: none;
+        }
+
+        .cell.light { background-color: var(--color-board-light); }
+        .cell.dark { background-color: var(--color-board-dark); }
+        
+        .board-elements-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .player-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .player {
+            position: absolute;
+            width: var(--player-size-normal);
+            height: var(--player-size-normal);
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s linear, width 0.3s ease, height 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            z-index: 10;
+        }
+        
+        /* New class for smaller player tokens */
+        .player.small {
+            width: var(--player-size-small);
+            height: var(--player-size-small);
+        }
+
+        .player-1 { background-color: var(--color-player1); }
+        .player-2 { background-color: var(--color-player2); }
+        .player-3 { background-color: var(--color-player3); }
+        .player-4 { background-color: var(--color-player4); }
+        
+        .player i {
+            font-size: var(--player-icon-normal);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            transition: font-size 0.3s ease;
+        }
+        
+        .player.small i {
+            font-size: var(--player-icon-small);
+        }
+        
+        .snake-head {
+            fill: #9b2828;
+            stroke: #6b1c1c;
+            stroke-width: 1;
+        }
+        
+        .snake-body {
+            stroke: #d32f2f;
+            stroke-width: 15;
+            fill: none;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.2));
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        
+        .ladder-rung {
+            stroke: var(--color-ladder);
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+        .ladder-side {
+            stroke: var(--color-ladder);
+            stroke-width: 3;
+        }
+
+        /* Styles for the player start area */
+        .player-start-area {
+            position: relative;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            min-height: 40px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 30px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .player-info {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            min-height: 2rem;
+        }
+
+        .dice-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .dice-display {
+            font-size: 4rem;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            color: var(--color-button);
+            transition: all 0.2s ease-out;
+        }
+        
+        /* Dice roll animation */
+        .dice-display.rolling {
+            animation: diceRoll 0.6s ease-in-out infinite;
+        }
+        
+        @keyframes diceRoll {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(90deg) scale(1.1); }
+            50% { transform: rotate(180deg) scale(0.9); }
+            75% { transform: rotate(270deg) scale(1.1); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            background-color: var(--color-button);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+            text-transform: uppercase;
+        }
+        
+        button.pause-button {
+            background-color: #ff9800;
+        }
+        
+        button.pause-button.resume {
+            background-color: #4CAF50;
+        }
+        
+        button.pause-button i {
+            margin-right: 5px;
+        }
+
+        button:hover {
+            background-color: var(--color-button-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        button.pause-button:hover {
+            background-color: #ffb74d;
+        }
+        
+        button.pause-button.resume:hover {
+            background-color: #81c784;
+        }
+
+        button:disabled {
+            background-color: #bdbdbd;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        #wisdomButton {
+            background-color: #f0a500;
+            color: white;
+            font-size: 1rem;
+            display: none;
+        }
+        #wisdomButton:hover {
+            background-color: #d69300;
+        }
+
+        #rollDiceBtn {
+            font-size: 1.5rem;
+        }
+
+        #messageBox {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 10px;
+            text-align: center;
+            min-height: 40px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        #messageBox.show {
+            opacity: 1;
+        }
+        
+        #wisdomBox {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #fff8e1;
+            border-radius: 10px;
+            text-align: center;
+            min-height: 40px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-style: italic;
+            border-left: 5px solid #ffc107;
+        }
+        #wisdomBox.show {
+            opacity: 1;
+        }
+
+        .players-list {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: bold;
+        }
+
+        .player-icon {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 1px solid #fff;
+        }
+
+        /* Styles for the winner modal */
+        .winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .winner-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .winner-content {
+            background: linear-gradient(45deg, #FFD700, #FFC107);
+            color: #333;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+        
+        .winner-modal.show .winner-content {
+             transform: scale(1);
+        }
+
+        .winner-content h2 {
+            font-size: 3rem;
+            margin: 0;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .winner-content p {
+            font-size: 1.5rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .winner-content button {
+            margin-top: 20px;
+            background-color: #8B4513;
+        }
+
+        /* Styles for the configuration section */
+        .config-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .player-selection-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .player-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid #ddd;
+            transition: all 0.2s ease;
+            user-select: none;
+            width: calc(50% - 15px);
+            box-sizing: border-box;
+            background-color: #f9f9f9;
+        }
+
+        .player-option.selected {
+            border-color: var(--color-button);
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .player-option.bot-active {
+            border-color: #ffc107;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .player-option h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--color-text);
+        }
+
+        .player-option .player-icon-config {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            color: white;
+            margin-bottom: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .player-option .bot-toggle {
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+            color: #666;
+            transition: color 0.2s;
+        }
+
+        .player-option.selected .bot-toggle,
+        .player-option.bot-active .bot-toggle {
+            color: var(--color-button);
+        }
+
+        .player-option .bot-toggle input[type="checkbox"] {
+            transform: scale(1.2);
+            accent-color: #616161;
+        }
+
+        @media (max-width: 768px) {
+            .game-board {
+                max-width: 100%;
+            }
+            .cell {
+                font-size: 1rem;
+            }
+            .player {
+                width: 30px;
+                height: 30px;
+            }
+            .player i {
+                font-size: 1.5rem;
+            }
+            .dice-display {
+                width: 80px;
+                height: 80px;
+                font-size: 3rem;
+            }
+        }
+        @media (max-width: 500px) {
+            .game-container {
+                padding: 15px;
+            }
+            .game-board {
+                max-width: 100%;
+                grid-template-columns: repeat(10, minmax(25px, 1fr));
+                grid-template-rows: repeat(10, minmax(25px, 1fr));
+            }
+            .cell {
+                font-size: 0.8rem;
+            }
+            .player, .player.small {
+                width: 20px;
+                height: 20px;
+            }
+            .player i, .player.small i {
+                font-size: 1rem;
+            }
+            button {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            .dice-display {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+            .game-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1 class="game-title">Escaleras y Serpientes</h1>
+        
+        <div id="configScreen">
+            <h2 style="text-align: center; margin-bottom: 20px;">Configurar Jugadores</h2>
+            <div class="player-selection-grid">
+                <div class="player-option" data-player-id="1">
+                    <div class="player-icon-config" style="background-color: var(--color-player1);">
+                        <i class="fas fa-chess-pawn"></i>
+                    </div>
+                    <h3>Jugador 1</h3>
+                    <div class="bot-toggle">
+                        <label>Bot</label>
+                        <input type="checkbox">
+                    </div>
+                </div>
+                <div class="player-option" data-player-id="2">
+                    <div class="player-icon-config" style="background-color: var(--color-player2);">
+                        <i class="fas fa-chess-rook"></i>
+                    </div>
+                    <h3>Jugador 2</h3>
+                    <div class="bot-toggle">
+                        <label>Bot</label>
+                        <input type="checkbox">
+                    </div>
+                </div>
+                <div class="player-option" data-player-id="3">
+                    <div class="player-icon-config" style="background-color: var(--color-player3);">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <h3>Jugador 3</h3>
+                    <div class="bot-toggle">
+                        <label>Bot</label>
+                        <input type="checkbox">
+                    </div>
+                </div>
+                <div class="player-option" data-player-id="4">
+                    <div class="player-icon-config" style="background-color: var(--color-player4);">
+                        <i class="fas fa-dragon"></i>
+                    </div>
+                    <h3>Jugador 4</h3>
+                    <div class="bot-toggle">
+                        <label>Bot</label>
+                        <input type="checkbox">
+                    </div>
+                </div>
+            </div>
+            <button id="startGameBtn" style="margin-top: 20px;" disabled>Comenzar Juego</button>
+        </div>
+
+        <div id="gameScreen" style="display: none;">
+            <div class="game-board" id="gameBoard">
+                <!-- The board, players, and SVG will be created dynamically here -->
+            </div>
+            
+            <!-- Player start area -->
+            <div class="player-start-area" id="playerStartArea"></div>
+
+            <div class="controls">
+                <div id="statusMessage" class="player-info"></div>
+                <div class="dice-container">
+                    <button id="rollDiceBtn" disabled>
+                        <i class="fas fa-dice fa-2x"></i>
+                    </button>
+                    <div id="diceDisplay" class="dice-display">
+                        <i class="fas fa-dice-one"></i>
+                    </div>
+                </div>
+                <!-- New button group for the game -->
+                <div class="button-group">
+                    <button id="pauseButton" class="pause-button" style="display: none;">
+                        <i class="fas fa-pause"></i> Pausar
+                    </button>
+                    <button id="wisdomButton" style="display: none;">✨ Consejo del Sabio ✨</button>
+                </div>
+                <div id="messageBox"></div>
+                <div id="wisdomBox"></div>
+            </div>
+            <button id="returnToConfig" style="margin-top: 10px;">Volver a Configuración</button>
+        </div>
+    </div>
+    
+    <!-- Winner Modal -->
+    <div id="winnerModal" class="winner-modal">
+        <div class="winner-content">
+            <h2 id="winnerTitle">¡Felicidades!</h2>
+            <p id="winnerMessage">El jugador 1 ha ganado el juego.</p>
+            <button id="restartButton">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            // Game variables
+            const boardSize = 100;
+            let players = [];
+            let currentPlayerIndex = 0;
+            let isGameRunning = false;
+            let canAskForWisdom = false;
+            let isMoving = false;
+            let isPaused = false;
+            let botTurnTimer;
+            
+            // Fixed snakes and ladders based on user images
+            const fixedSnakesAndLadders = {
+                ladders: { 
+                    4: 25, 13: 46, 21: 41, 30: 51, 36: 66, 47: 74, 53: 86, 68: 92
+                },
+                snakes: { 
+                    99: 78, 92: 70, 84: 63, 76: 55, 62: 43, 56: 37, 49: 31, 38: 20
+                }
+            };
+            
+            const allPlayerIcons = [
+                { id: 1, color: 'var(--color-player1)', icon: 'fa-chess-pawn' },
+                { id: 2, color: 'var(--color-player2)', icon: 'fa-chess-rook' },
+                { id: 3, color: 'var(--color-player3)', icon: 'fa-crown' },
+                { id: 4, color: 'var(--color-player4)', icon: 'fa-dragon' }
+            ];
+
+            // DOM element references
+            const configScreen = document.getElementById('configScreen');
+            const gameScreen = document.getElementById('gameScreen');
+            const gameBoardElement = document.getElementById('gameBoard');
+            const rollDiceBtn = document.getElementById('rollDiceBtn');
+            const startGameBtn = document.getElementById('startGameBtn');
+            const returnToConfigBtn = document.getElementById('returnToConfig');
+            const wisdomButton = document.getElementById('wisdomButton');
+            const pauseButton = document.getElementById('pauseButton');
+            const diceDisplay = document.getElementById('diceDisplay');
+            const statusMessage = document.getElementById('statusMessage');
+            const messageBox = document.getElementById('messageBox');
+            const wisdomBox = document.getElementById('wisdomBox');
+            const winnerModal = document.getElementById('winnerModal');
+            const winnerTitle = document.getElementById('winnerTitle');
+            const winnerMessage = document.getElementById('winnerMessage');
+            const restartButton = document.getElementById('restartButton');
+            const playerStartArea = document.getElementById('playerStartArea');
+            const playerOptions = document.querySelectorAll('.player-option');
+
+            // --- UI Functions ---
+            
+            function showConfigScreen() {
+                configScreen.style.display = 'flex';
+                gameScreen.style.display = 'none';
+                isGameRunning = false;
+                isPaused = false;
+                
+                if (botTurnTimer) {
+                    clearTimeout(botTurnTimer);
+                    botTurnTimer = null;
+                }
+                
+                playerOptions.forEach(option => {
+                    option.classList.remove('selected', 'bot-active');
+                    const botCheckbox = option.querySelector('input[type="checkbox"]');
+                    botCheckbox.checked = false;
+                });
+                startGameBtn.disabled = true;
+            }
+
+            function showGameScreen() {
+                configScreen.style.display = 'none';
+                gameScreen.style.display = 'block';
+            }
+
+            function showMessage(msg, duration = 3000) {
+                messageBox.textContent = msg;
+                messageBox.classList.add('show');
+                setTimeout(() => {
+                    messageBox.classList.remove('show');
+                }, duration);
+            }
+
+            function showWisdom(msg) {
+                wisdomBox.textContent = msg;
+                wisdomBox.classList.add('show');
+            }
+            
+            function hideWisdom() {
+                wisdomBox.textContent = '';
+                wisdomBox.classList.remove('show');
+            }
+            
+            function hideWisdomButton() {
+                wisdomButton.style.display = 'none';
+            }
+
+            function startGame() {
+                const selectedPlayers = [];
+                playerOptions.forEach(option => {
+                    const isSelected = option.classList.contains('selected');
+                    const isBot = option.classList.contains('bot-active');
+                    
+                    if (isSelected || isBot) {
+                        const playerId = parseInt(option.dataset.playerId);
+                        const playerIcon = allPlayerIcons.find(p => p.id === playerId);
+                        selectedPlayers.push({
+                            id: playerId,
+                            position: 0,
+                            color: playerIcon.color,
+                            icon: playerIcon.icon,
+                            isBot: isBot
+                        });
+                    }
+                });
+
+                if (selectedPlayers.length === 0) {
+                    showMessage('Debes seleccionar al menos un jugador o un bot.');
+                    return;
+                }
+
+                players = selectedPlayers;
+                isGameRunning = true;
+                currentPlayerIndex = 0;
+                isPaused = false;
+                players.forEach(p => p.position = 0);
+                
+                showGameScreen();
+                createBoard();
+                updatePlayerPositions();
+                
+                const allBots = players.every(p => p.isBot);
+                if (allBots) {
+                    pauseButton.style.display = 'block';
+                } else {
+                    pauseButton.style.display = 'none';
+                }
+
+                rollDiceBtn.disabled = players[currentPlayerIndex].isBot;
+                
+                wisdomButton.disabled = false;
+                canAskForWisdom = false;
+                hideWisdomButton();
+                hideWisdom();
+                updateStatusMessage();
+                showMessage('¡El juego ha comenzado!');
+                winnerModal.classList.remove('show');
+                
+                if (players[currentPlayerIndex].isBot) {
+                    handleBotTurn();
+                }
+            }
+            
+            function showWinnerModal(winner) {
+                winnerTitle.textContent = '¡Felicidades!';
+                winnerMessage.innerHTML = `¡El <span style="color: ${getComputedStyle(document.documentElement).getPropertyValue(winner.color)};">Jugador ${winner.id}</span> ha ganado el juego!`;
+                winnerModal.classList.add('show');
+                
+                if (botTurnTimer) {
+                    clearTimeout(botTurnTimer);
+                    botTurnTimer = null;
+                }
+            }
+
+
+            function updateStatusMessage() {
+                if (!isGameRunning) return;
+                
+                if (isPaused) {
+                    statusMessage.innerHTML = 'Juego **pausado**.';
+                    return;
+                }
+                
+                const currentPlayer = players[currentPlayerIndex];
+                let message = `<span style="color: ${getComputedStyle(document.documentElement).getPropertyValue(currentPlayer.color)};">Jugador ${currentPlayer.id}</span>, ¡es tu turno!`;
+                if (currentPlayer.isBot) {
+                    message = `Turno del <span style="color: ${getComputedStyle(document.documentElement).getPropertyValue(currentPlayer.color)};">Bot ${currentPlayer.id}</span>...`;
+                }
+                statusMessage.innerHTML = message;
+            }
+
+            function createBoard() {
+                gameBoardElement.innerHTML = '';
+                
+                for (let i = 9; i >= 0; i--) {
+                    let rowNumbers = [];
+                    if (i % 2 === 0) {
+                        for (let j = 1; j <= 10; j++) {
+                            rowNumbers.push(i * 10 + j);
+                        }
+                    } else {
+                        for (let j = 10; j >= 1; j--) {
+                            rowNumbers.push(i * 10 + j);
+                        }
+                    }
+
+                    for (const num of rowNumbers) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('cell');
+                        cell.id = `cell-${num}`;
+                        cell.textContent = num;
+                        cell.classList.add( (num % 2 === 0) ? 'light' : 'dark' );
+                        gameBoardElement.appendChild(cell);
+                    }
+                }
+                
+                const playerContainerElement = document.createElement('div');
+                playerContainerElement.classList.add('player-container');
+                gameBoardElement.appendChild(playerContainerElement);
+
+                players.forEach(player => {
+                    const playerElement = document.createElement('div');
+                    playerElement.classList.add('player', `player-${player.id}`);
+                    playerElement.id = `player-${player.id}`;
+                    playerElement.innerHTML = `<i class="fas ${player.isBot ? 'fa-robot' : player.icon}"></i>`;
+                    playerContainerElement.appendChild(playerElement);
+                });
+                
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.classList.add('board-elements-svg');
+                gameBoardElement.appendChild(svg);
+                
+                drawSnakesAndLadders();
+            }
+
+            function drawSnakesAndLadders() {
+                const svg = gameBoardElement.querySelector('.board-elements-svg');
+                if (!svg) return;
+                svg.innerHTML = '';
+                
+                function getCellCoordinates(cellNumber) {
+                    const cell = document.getElementById(`cell-${cellNumber}`);
+                    if (!cell) return null;
+                    const cellRect = cell.getBoundingClientRect();
+                    const boardRect = gameBoardElement.getBoundingClientRect();
+                    const x = (cellRect.left - boardRect.left) + cellRect.width / 2;
+                    const y = (cellRect.top - boardRect.top) + cellRect.height / 2;
+                    return { x, y };
+                }
+
+                const rootStyle = getComputedStyle(document.documentElement);
+                const ladderColor = rootStyle.getPropertyValue('--color-ladder');
+
+                function drawSVGElement(startCell, endCell, isSnake) {
+                    const startCoords = getCellCoordinates(startCell);
+                    const endCoords = getCellCoordinates(endCell);
+                    if (!startCoords || !endCoords) return;
+
+                    if (isSnake) {
+                        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                        const midX = (startCoords.x + endCoords.x) / 2;
+                        const midY = (startCoords.y + endCoords.y) / 2;
+                        const controlX1 = midX + (endCoords.y - startCoords.y) * 0.3;
+                        const controlY1 = midY - (endCoords.x - startCoords.x) * 0.3;
+                        const controlX2 = midX - (endCoords.y - startCoords.x) * 0.3;
+                        const controlY2 = midY + (endCoords.x - startCoords.x) * 0.3;
+
+                        path.setAttribute('d', `M${startCoords.x} ${startCoords.y} C${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${endCoords.x} ${endCoords.y}`);
+                        path.setAttribute('class', 'snake-body');
+                        svg.appendChild(path);
+
+                        const head = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+                        const headSize = 10;
+                        const angle = Math.atan2(startCoords.y - endCoords.y, startCoords.x - endCoords.x);
+                        const points = [
+                            { x: endCoords.x + headSize * Math.cos(angle), y: endCoords.y + headSize * Math.sin(angle) },
+                            { x: endCoords.x + headSize * Math.cos(angle - Math.PI / 2) * 0.5, y: endCoords.y + headSize * Math.sin(angle - Math.PI / 2) * 0.5 },
+                            { x: endCoords.x + headSize * Math.cos(angle + Math.PI / 2) * 0.5, y: endCoords.y + headSize * Math.sin(angle + Math.PI / 2) * 0.5 }
+                        ];
+                        head.setAttribute('points', `${points[0].x},${points[0].y} ${points[1].x},${points[1].y} ${points[2].x},${points[2].y}`);
+                        head.setAttribute('class', 'snake-head');
+                        svg.appendChild(head);
+
+                    } else {
+                        const ladderWidth = 10;
+                        const angle = Math.atan2(endCoords.y - startCoords.y, endCoords.x - startCoords.x);
+                        const dx = Math.cos(angle + Math.PI / 2) * ladderWidth;
+                        const dy = Math.sin(angle + Math.PI / 2) * ladderWidth;
+
+                        const leftSide = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                        leftSide.setAttribute('x1', startCoords.x - dx);
+                        leftSide.setAttribute('y1', startCoords.y - dy);
+                        leftSide.setAttribute('x2', endCoords.x - dx);
+                        leftSide.setAttribute('y2', endCoords.y - dy);
+                        leftSide.setAttribute('class', 'ladder-side');
+                        svg.appendChild(leftSide);
+
+                        const rightSide = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                        rightSide.setAttribute('x1', startCoords.x + dx);
+                        rightSide.setAttribute('y1', startCoords.y + dy);
+                        rightSide.setAttribute('x2', endCoords.x + dx);
+                        rightSide.setAttribute('y2', endCoords.y + dy);
+                        rightSide.setAttribute('class', 'ladder-side');
+                        svg.appendChild(rightSide);
+                        
+                        const numRungs = 5;
+                        for (let i = 1; i <= numRungs; i++) {
+                            const t = i / (numRungs + 1);
+                            const rungX1 = startCoords.x + t * (endCoords.x - startCoords.x) - dx;
+                            const rungY1 = startCoords.y + t * (endCoords.y - startCoords.y) - dy;
+                            const rungX2 = startCoords.x + t * (endCoords.x - startCoords.x) + dx;
+                            const rungY2 = startCoords.y + t * (endCoords.y - startCoords.y) + dy;
+
+                            const rung = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                            rung.setAttribute('x1', rungX1);
+                            rung.setAttribute('y1', rungY1);
+                            rung.setAttribute('x2', rungX2);
+                            rung.setAttribute('y2', rungY2);
+                            rung.setAttribute('class', 'ladder-rung');
+                            svg.appendChild(rung);
+                        }
+                    }
+                }
+
+                for (const start in fixedSnakesAndLadders.ladders) {
+                    drawSVGElement(parseInt(start), fixedSnakesAndLadders.ladders[start], false);
+                }
+                for (const start in fixedSnakesAndLadders.snakes) {
+                    drawSVGElement(parseInt(start), fixedSnakesAndLadders.snakes[start], true);
+                }
+            }
+            
+            function rollDice() {
+                const roll = Math.floor(Math.random() * 6) + 1;
+                const diceIcons = {
+                    1: 'fa-dice-one', 2: 'fa-dice-two', 3: 'fa-dice-three',
+                    4: 'fa-dice-four', 5: 'fa-dice-five', 6: 'fa-dice-six'
+                };
+                
+                diceDisplay.innerHTML = `<i class="fas ${diceIcons[roll]}"></i>`;
+                return roll;
+            }
+
+            // Refactored animation function to move step-by-step
+            function animateMove(player, finalPosition, callback) {
+                isMoving = true;
+                const currentPos = player.position;
+
+                function moveStep(currentStep) {
+                    if (currentStep === finalPosition) {
+                        isMoving = false;
+                        if (callback) callback();
+                        return;
+                    }
+                    
+                    const nextStep = currentStep < finalPosition ? currentStep + 1 : currentStep - 1;
+                    player.position = nextStep;
+                    updatePlayerPositions();
+                    
+                    // Delay each step for a smoother animation
+                    setTimeout(() => moveStep(nextStep), 300);
+                }
+                moveStep(currentPos);
+            }
+
+            // New function to handle snake/ladder jumps
+            function handleJump(player, finalPosition) {
+                hideWisdom();
+                canAskForWisdom = false;
+                hideWisdomButton();
+
+                const newPos = findNewPosition(finalPosition);
+
+                if (newPos !== finalPosition) {
+                    canAskForWisdom = true;
+                    wisdomButton.style.display = 'block';
+                    
+                    if (newPos > finalPosition) {
+                        showMessage(`¡Escalera! El Jugador ${player.id} sube de ${finalPosition} a ${newPos}.`);
+                    } else {
+                        showMessage(`¡Serpiente! El Jugador ${player.id} baja de ${finalPosition} a ${newPos}.`);
+                    }
+                    
+                    // Animate the snake/ladder movement
+                    player.position = newPos;
+                    updatePlayerPositions();
+                } else {
+                    player.position = finalPosition;
+                    updatePlayerPositions();
+                }
+
+                // Check for win condition after jump
+                if (player.position >= boardSize) {
+                    player.position = boardSize;
+                    updatePlayerPositions();
+                    showWinnerModal(player);
+                    isGameRunning = false;
+                    rollDiceBtn.disabled = true;
+                    wisdomButton.disabled = true;
+                } else {
+                    currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+                    updateStatusMessage();
+                    
+                    if (players[currentPlayerIndex].isBot) {
+                        handleBotTurn();
+                    } else {
+                        rollDiceBtn.disabled = false; // Enable the button if the next player is human
+                    }
+                }
+            }
+
+            function findNewPosition(position) {
+                if (fixedSnakesAndLadders.ladders[position]) {
+                    return fixedSnakesAndLadders.ladders[position];
+                }
+                if (fixedSnakesAndLadders.snakes[position]) {
+                    return fixedSnakesAndLadders.snakes[position];
+                }
+                return position;
+            }
+
+            async function getGeminiWisdom() {
+                try {
+                    const prompt = "Dame un consejo de sabiduría corto para un juego de mesa de escaleras y serpientes. El consejo debe ser inspirador, sarcástico o divertido.";
+                    wisdomButton.disabled = true;
+                    showWisdom('Obteniendo consejo del sabio...');
+                    
+                    // Reemplaza "TU_API_KEY_AQUI" con tu clave de API real.
+                    const apiKey = "TU_API_KEY_AQUI"; 
+
+                    if (apiKey === "TU_API_KEY_AQUI" || apiKey === "") {
+                        showWisdom('Por favor, inserta tu clave de API para usar esta función.');
+                        return;
+                    }
+                    
+                    const chatHistory = [];
+                    chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                    const payload = { contents: chatHistory };
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        const text = result.candidates[0].content.parts[0].text;
+                        showWisdom(text);
+                    } else {
+                        showWisdom('El sabio está durmiendo. Intenta de nuevo más tarde.');
+                    }
+                } catch (error) {
+                    console.error('Error calling Gemini API:', error);
+                    showWisdom('Hubo un error al obtener el consejo. ¡El sabio está de vacaciones!');
+                } finally {
+                    wisdomButton.disabled = false;
+                    canAskForWisdom = false;
+                }
+            }
+
+            function handleBotTurn() {
+                const currentPlayer = players[currentPlayerIndex];
+                if (!currentPlayer.isBot || isPaused || !isGameRunning) return;
+                
+                rollDiceBtn.disabled = true;
+
+                botTurnTimer = setTimeout(() => {
+                    diceDisplay.classList.add('rolling');
+                    setTimeout(() => {
+                        const roll = rollDice();
+                        diceDisplay.classList.remove('rolling');
+                        
+                        let newPosition = currentPlayer.position + roll;
+
+                        if (newPosition > boardSize) {
+                            showMessage(`Bot ${currentPlayer.id} necesita un ${boardSize - currentPlayer.position} para ganar. Su dado fue ${roll}. Se queda en ${currentPlayer.position}.`);
+                            
+                            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+                            updateStatusMessage();
+                            
+                            if (players[currentPlayerIndex].isBot) {
+                                handleBotTurn();
+                            } else {
+                                rollDiceBtn.disabled = false;
+                            }
+                            return;
+                        }
+                        
+                        animateMove(currentPlayer, newPosition, () => handleJump(currentPlayer, newPosition));
+                    }, 800);
+                }, 1000);
+            }
+            
+            function togglePause() {
+                isPaused = !isPaused;
+                updateStatusMessage();
+                
+                const allBots = players.every(p => p.isBot);
+                if (allBots) {
+                    if (isPaused) {
+                        if (botTurnTimer) {
+                            clearTimeout(botTurnTimer);
+                            botTurnTimer = null;
+                        }
+                        pauseButton.innerHTML = '<i class="fas fa-play"></i> Reanudar';
+                        pauseButton.classList.add('resume');
+                    } else {
+                        pauseButton.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+                        pauseButton.classList.remove('resume');
+                        handleBotTurn();
+                    }
+                }
+            }
+
+
+            function updatePlayerPositions() {
+                const playersByCell = players.reduce((acc, player) => {
+                    if (!acc[player.position]) {
+                        acc[player.position] = [];
+                    }
+                    acc[player.position].push(player);
+                    return acc;
+                }, {});
+
+                players.forEach(player => {
+                    let playerElement = document.getElementById(`player-${player.id}`);
+                    if (!playerElement) {
+                        const playerContainerElement = document.querySelector('.player-container');
+                        playerElement = document.createElement('div');
+                        playerElement.classList.add('player', `player-${player.id}`);
+                        playerElement.id = `player-${player.id}`;
+                        playerElement.innerHTML = `<i class="fas ${player.isBot ? 'fa-robot' : player.icon}"></i>`;
+                        playerContainerElement.appendChild(playerElement);
+                    }
+
+                    if (player.position === 0) {
+                        // Position for the start area
+                        const startAreaRect = playerStartArea.getBoundingClientRect();
+                        const playerWidth = playerElement.offsetWidth;
+                        const boardRect = gameBoardElement.getBoundingClientRect();
+                        
+                        const activePlayers = players.filter(p => p.position === 0);
+                        const playerIndex = activePlayers.findIndex(p => p.id === player.id);
+                        
+                        const spaceBetweenPlayers = 10;
+                        const totalWidthOfPlayers = (activePlayers.length * playerWidth) + ((activePlayers.length - 1) * spaceBetweenPlayers);
+                        const startX = (startAreaRect.width - totalWidthOfPlayers) / 2;
+                        const translateX = startAreaRect.left - boardRect.left + startX + (playerIndex * (playerWidth + spaceBetweenPlayers));
+                        const translateY = startAreaRect.top - boardRect.top + (startAreaRect.height / 2) - (playerElement.offsetHeight / 2);
+                        
+                        playerElement.style.transform = `translate(${translateX}px, ${translateY}px)`;
+                        return;
+                    }
+
+                    const playersOnCell = playersByCell[player.position];
+                    const playerCount = playersOnCell.length;
+                    const playerIndex = playersOnCell.findIndex(p => p.id === player.id);
+                    const cellElement = document.getElementById(`cell-${player.position}`);
+                    
+                    if (cellElement) {
+                        const boardRect = gameBoardElement.getBoundingClientRect();
+                        const cellRect = cellElement.getBoundingClientRect();
+                        
+                        let playerWidth, playerHeight;
+                        let spacing = 5;
+
+                        if (playerCount > 1) {
+                            playerElement.classList.add('small');
+                            playerWidth = playerElement.offsetWidth;
+                            playerHeight = playerElement.offsetHeight;
+                        } else {
+                            playerElement.classList.remove('small');
+                            playerWidth = playerElement.offsetWidth;
+                            playerHeight = playerElement.offsetHeight;
+                        }
+
+                        // Calculate horizontal position to accommodate all players
+                        const totalPlayersWidth = playerCount * playerWidth;
+                        const totalSpacing = (playerCount - 1) * spacing;
+                        const totalOccupiedWidth = totalPlayersWidth + totalSpacing;
+                        const startX = (cellRect.width - totalOccupiedWidth) / 2;
+                        const offsetX = startX + (playerIndex * (playerWidth + spacing));
+
+                        const translateX = cellRect.left - boardRect.left + offsetX;
+                        const translateY = cellRect.top - boardRect.top + (cellRect.height / 2) - (playerHeight / 2);
+
+                        playerElement.style.transform = `translate(${translateX}px, ${translateY}px)`;
+                    }
+                });
+            }
+
+            // --- Event handlers ---
+            playerOptions.forEach(option => {
+                option.addEventListener('click', (e) => {
+                    const botCheckbox = option.querySelector('input[type="checkbox"]');
+                    const isCheckboxClick = botCheckbox.contains(e.target);
+                    
+                    if (isCheckboxClick) {
+                        if(botCheckbox.checked) {
+                            option.classList.add('bot-active');
+                        } else {
+                            option.classList.remove('bot-active');
+                        }
+                    } else {
+                        if(option.classList.contains('bot-active')) {
+                            option.classList.remove('selected');
+                            return;
+                        }
+                        option.classList.toggle('selected');
+                    }
+                    
+                    const selectedAnyPlayers = document.querySelectorAll('.player-option.selected, .player-option.bot-active');
+                    startGameBtn.disabled = selectedAnyPlayers.length === 0;
+                });
+
+                const botCheckbox = option.querySelector('input[type="checkbox"]');
+                botCheckbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (botCheckbox.checked) {
+                        option.classList.add('bot-active');
+                        option.classList.remove('selected');
+                    } else {
+                        option.classList.remove('bot-active');
+                    }
+                    
+                    const selectedAnyPlayers = document.querySelectorAll('.player-option.selected, .player-option.bot-active');
+                    startGameBtn.disabled = selectedAnyPlayers.length === 0;
+                });
+            });
+
+            rollDiceBtn.addEventListener('click', () => {
+                const currentPlayer = players[currentPlayerIndex];
+                if (!isGameRunning || isMoving || isPaused || currentPlayer.isBot) {
+                    // If it's a bot's turn, paused, or moving, do nothing.
+                    return;
+                }
+                
+                rollDiceBtn.disabled = true;
+                diceDisplay.classList.add('rolling');
+
+                setTimeout(() => {
+                    const roll = rollDice();
+                    diceDisplay.classList.remove('rolling');
+                    
+                    let newPosition = currentPlayer.position + roll;
+
+                    if (newPosition > boardSize) {
+                        showMessage(`Jugador ${currentPlayer.id} necesita un ${boardSize - currentPlayer.position} para ganar. Tu dado fue ${roll}. Te quedas en ${currentPlayer.position}.`);
+                        
+                        currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+                        updateStatusMessage();
+                        
+                        if (players[currentPlayerIndex].isBot) {
+                            handleBotTurn();
+                        } else {
+                            rollDiceBtn.disabled = false;
+                        }
+                        return;
+                    }
+                    
+                    // Animate to the new position, and then check for snakes and ladders
+                    animateMove(currentPlayer, newPosition, () => handleJump(currentPlayer, newPosition));
+                }, 800);
+            });
+            
+            pauseButton.addEventListener('click', togglePause);
+
+            startGameBtn.addEventListener('click', () => {
+                startGame();
+            });
+            
+            wisdomButton.addEventListener('click', () => {
+                if(canAskForWisdom) {
+                    getGeminiWisdom();
+                }
+            });
+            
+            restartButton.addEventListener('click', () => {
+                startGame();
+            });
+            
+            returnToConfigBtn.addEventListener('click', () => {
+                showConfigScreen();
+            });
+
+            window.addEventListener('resize', () => {
+                if (isGameRunning) {
+                    drawSnakesAndLadders();
+                    updatePlayerPositions();
+                }
+            });
+        };
+    </script>
+
+</body>
+</html>
